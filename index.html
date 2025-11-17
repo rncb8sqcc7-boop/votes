@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Marks Dance</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    body { margin: 0; font-family: Arial, sans-serif; background: linear-gradient(180deg, #0c0f1a, #1a1c2e 50%, #0c0f1a); color: #fff; }
+    .container { max-width: 1100px; margin: auto; padding: 30px 20px; }
+    h1 { text-align: center; font-size: 34px; font-weight: 700; margin-bottom: 40px; }
+
+    /* TIMER */
+    .timer-box { background: rgba(255,255,255,0.06); border-radius: 20px; padding: 25px 30px; backdrop-filter: blur(20px); max-width: 700px; margin: 0 auto 40px; text-align: center; }
+    .progress-wrap { width: 100%; background: rgba(255,255,255,0.1); height: 10px; border-radius: 20px; overflow: hidden; }
+    .progress { height: 100%; background: linear-gradient(90deg, #a459e7, #ff5da2); width: 0%; }
+    .timer-text { margin-top: 15px; font-size: 18px; }
+
+    /* TEAM CARDS */
+    .teams { display: flex; justify-content: center; gap: 35px; flex-wrap: wrap; }
+    .team-card { width: 500px; background: rgba(255,255,255,0.08); border-radius: 20px; overflow: hidden; box-shadow: 0 15px 25px rgba(0,0,0,0.15); position: relative; transition: transform .25s ease; }
+    .fade-up { opacity: 0; transform: translateY(40px); transition: all .8s ease; }
+    .fade-up.visible { opacity: 1; transform: translateY(0); }
+    .team-card:hover { transform: translateY(-30px); }
+    .team-card img { width: 100%; height: 300px; object-fit: cover; display: block; z-index: 1; }
+    .team-gradient { position: absolute; top: 0; left: 0; width: 100%; height: 0; background: linear-gradient(0deg, rgba(0,0,0,0.75), transparent); z-index: 2; pointer-events: none; }
+    .team-info { padding: 30px; position: relative; z-index: 3; }
+    .team-name { font-size: 18px; font-weight: bold; margin-bottom: 10px; text-align: center; }
+    .vote-btn { background: linear-gradient(90deg, #a459e7, #ff5da2); color: #fff; border: none; padding: 10px 15px; width: 100%; font-size: 16px; font-weight: 600; border-radius: 12px; cursor: pointer; transition: transform .2s ease; }
+    .vote-btn:hover { transform: scale(1.05); }
+    .vote-btn:active { transform: scale(0.93); }
+    .votes { margin-top: 8px; opacity: 0.9; font-size: 16px; text-align: center; }
+
+    /* DESCRIPTION */
+    .description { max-width: 900px; margin: 40px auto; background: gray; padding: 20px 30px; border-radius: 20px; color: white; font-size: 16px; line-height: 1.5; }
+
+    /* POPUP */
+    .popup-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); justify-content: center; align-items: center; z-index: 20; }
+    .popup { background: #181a25; padding: 30px; border-radius: 20px; width: 380px; text-align: center; color: white; box-shadow: 0 0 35px rgba(0,0,0,0.6); animation: pop .25s ease; }
+    @keyframes pop { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .popup a { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 13px; border-radius: 12px; margin-top: 12px; background: #4a76a8; color: white; text-decoration: none; font-size: 18px; transition: .2s; }
+    .popup a.telegram { background: #0088cc; }
+    .popup a:hover { transform: scale(1.04); }
+
+    /* CAROUSEL — полностью исправлено */
+    .carousel-container {
+      position: relative;
+      max-width: 1100px;
+      margin: 50px auto;
+      overflow: hidden;
+      height: 230px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .carousel {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      scroll-behavior: smooth;
+      padding: 0 50px;
+    }
+
+    .carousel-slide {
+      min-width: 200px;
+      height: 150px;
+      border-radius: 12px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .carousel-slide img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .prev, .next {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      padding: 10px;
+      background: rgba(0,0,0,0.3);
+      font-size: 30px;
+      cursor: pointer;
+      border-radius: 50%;
+      z-index: 10;
+      transition: 0.3s;
+      user-select: none;
+    }
+
+    .prev:hover, .next:hover { background: rgba(0,0,0,0.6); }
+    .prev { left: 10px; }
+    .next { right: 10px; }
+
+    /* Decorative dots */
+    .carousel-dots {
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    .carousel-dot {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      background: rgba(255,255,255,0.4);
+      border-radius: 50%;
+      margin: 0 5px;
+      transition: 0.3s;
+    }
+
+    .carousel-dot.active {
+      background: #a459e7;
+      transform: scale(1.3);
+    }
+
+    /* ABOUT CARDS */
+    .about-cards { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; max-width: 1100px; margin: 50px auto; }
+    .about-card { background: rgba(255,255,255,0.08); padding: 25px 20px; border-radius: 20px; text-align: center; width: 300px; box-shadow: 0 10px 25px rgba(0,0,0,0.45); transition: transform .25s ease; }
+    .about-card i { margin-bottom: 15px; color: #a459e7; }
+    .about-card h3 { font-size: 20px; margin-bottom: 12px; }
+    .about-card p { font-size: 16px; line-height: 1.5; }
+    .about-card:hover { transform: translateY(-5px); }
+
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <h1>Выберите участника</h1>
+
+    <!-- ПРОГРЕСС -->
+    <div class="timer-box">
+      <div class="progress-wrap"><div class="progress" id="progressBar"></div></div>
+      <div class="timer-text" id="timerText"></div>
+    </div>
+
+    <!-- КАРТОЧКИ -->
+    <div class="teams">
+      <div class="team-card fade-up">
+        <img src="https://sun9-25.userapi.com/s/v1/ig2/SIVdLYlvXTODcEgbAFoDDYR_AAt88bJkeE0obHeIikSZWX-gm9fYFnfrisCrT0WEml9TaVyYd3uSYTrKvB-pA15w.jpg?quality=95&as=32x43,48x64,72x96,108x144,160x213,240x320,360x480,480x640,540x720,640x853,720x960,1080x1440,1280x1707,1440x1920,1920x2560&from=bu&u=l8f-dYZwni-EZB0Rcxr3ErTpc_Sa2wruZXdMpNPfNxM&cs=1080x0">
+        <div class="team-info">
+          <div class="team-name">Юлия</div>
+          <button class="vote-btn" onclick="vote(1)">Выбрать</button>
+          <div class="votes" id="votes1">Голоса: 312</div>
+        </div>
+      </div>
+      <div class="team-card fade-up">
+        <img src="https://i.postimg.cc/MHJM9ksL/izobrazenie-2025-11-17-120907612.png">
+        <div class="team-info">
+          <div class="team-name">Ева</div>
+          <button class="vote-btn" onclick="vote(2)">Выбрать</button>
+          <div class="votes" id="votes2">Голоса: 274</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- КАРУСЕЛЬ -->
+    <div class="carousel-container">
+      <a class="prev" onclick="moveSlide(-1)">&#10094;</a>
+
+      <div class="carousel" id="carousel">
+        <div class="carousel-slide"><img src="https://i.postimg.cc/0jjrN8B2/izobrazenie-2025-11-17-120010366.png"></div>
+        <div class="carousel-slide"><img src="https://i.postimg.cc/8c7PSZ7j/izobrazenie-2025-11-17-120050530.png"></div>
+        <div class="carousel-slide"><img src="https://i.postimg.cc/fbgRr4b0/photo397155960-456246740.jpg"></div>
+        <div class="carousel-slide"><img src="https://i.postimg.cc/8PVP3m1D/izobrazenie-2025-11-17-120257969.png"></div>
+        <div class="carousel-slide"><img src="https://i.postimg.cc/WzcjBscw/izobrazenie-2025-11-17-120331712.png"></div>
+        <div class="carousel-slide"><img src="https://i.postimg.cc/vm1sD4QK/izobrazenie-2025-11-17-120401532.png"></div>
+		<div class="carousel-slide"><img src="https://i.postimg.cc/CLvXDwrG/izobrazenie-2025-11-17-120449742.png"></div>
+        <div class="carousel-slide"><img src="https://i.postimg.cc/mZj5fb4T/izobrazenie-2025-11-17-120527265.png"></div>
+        <div class="carousel-slide"><img src="https://i.postimg.cc/fbY8Hs5T/izobrazenie-2025-11-17-120550123.png"></div>
+        <div class="carousel-slide"><img src="https://i.postimg.cc/yNCP35B7/izobrazenie-2025-11-17-120627955.png"></div>
+        <div class="carousel-slide"><img src="https://i.postimg.cc/0jjrN8B2/izobrazenie-2025-11-17-120010366.png"></div>
+        <div class="carousel-slide"><img src="https://i.postimg.cc/8c7PSZ7j/izobrazenie-2025-11-17-120050530.png"></div>
+        <div class="carousel-slide"><img src="https://i.postimg.cc/fbgRr4b0/photo397155960-456246740.jpg"></div>
+        <div class="carousel-slide"><img src="https://i.postimg.cc/8PVP3m1D/izobrazenie-2025-11-17-120257969.png"></div>
+        <div class="carousel-slide"><img src="https://i.postimg.cc/WzcjBscw/izobrazenie-2025-11-17-120331712.png"></div>
+        <div class="carousel-slide"><img src="https://i.postimg.cc/vm1sD4QK/izobrazenie-2025-11-17-120401532.png"></div>
+		<div class="carousel-slide"><img src="https://i.postimg.cc/CLvXDwrG/izobrazenie-2025-11-17-120449742.png"></div>
+        <div class="carousel-slide"><img src="https://i.postimg.cc/mZj5fb4T/izobrazenie-2025-11-17-120527265.png"></div>
+        <div class="carousel-slide"><img src="https://i.postimg.cc/fbY8Hs5T/izobrazenie-2025-11-17-120550123.png"></div>
+        <div class="carousel-slide"><img src="https://i.postimg.cc/yNCP35B7/izobrazenie-2025-11-17-120627955.png"></div>
+      
+      </div>
+
+      <a class="next" onclick="moveSlide(1)">&#10095;</a>
+
+      <div class="carousel-dots" id="carouselDots"></div>
+    </div>
+
+
+    <!-- ABOUT -->
+    <div class="about-cards">
+      <div class="about-card"><i class="fas fa-users fa-2x"></i><h3>Кто мы</h3><p>Нaш прoeкт являeтcя уникaльным прoeктoм батлов. Принять учacтиe мoжeт кaждый!</p></div>
+      <div class="about-card"><i class="fas fa-bullhorn fa-2x"></i><h3>Продвижение</h3><p>Пoмимo тoгo чтo o вac мoгут узнaть бoльшoe кoличecтвo людeй - вы cмoжeтe выигрaть призы!</p></div>
+      <div class="about-card"><i class="fas fa-gift fa-2x"></i><h3>Призы</h3><p>Пoбeдитeли кoнкурcoв мoгут пoлучить призы в видe пoдaркoв oт cпoнcoрoв,приглашений и дальнейшего развития!</p></div>
+    </div>
+
+  </div>
+
+  <!-- POPUP -->
+  <div class="popup-bg" id="popup">
+    <div class="popup">
+      <p class="popup-line line1">Добро пожаловать!</p>
+      <p>Авторизуйтесь чтобы проголосовать</p>
+      <a href="https://tvoi-golos-2025.online/vote25" class="telegram" target="_blank">
+        <i class="fab fa-telegram"></i>  через Telegram
+      </a>
+    </div>
+  </div>
+
+  <script>
+    /* VOTING */
+    let votes = {1:312, 2:274};
+    function vote(team) {
+      votes[team]++;
+      document.getElementById("votes"+team).innerText = "Голоса: " + votes[team];
+      document.getElementById("popup").style.display = "flex";
+    }
+    window.onclick = e => {
+      const popup = document.getElementById("popup");
+      if (e.target === popup) popup.style.display = "none";
+    };
+
+    /* TIMER */
+    function updateTimer() {
+      const cycle = 3 * 24 * 60 * 60 * 1000;
+      const now = Date.now();
+      const pos = now % cycle;
+      const left = cycle - pos;
+      const d = Math.floor(left / 86400000);
+      const h = Math.floor((left % 86400000) / 3600000);
+      const m = Math.floor((left % 3600000) / 60000);
+      document.getElementById("timerText").textContent = `${d} д ${h} ч ${m} мин`;
+      document.getElementById("progressBar").style.width = (pos / cycle * 100) + "%";
+    }
+    setInterval(updateTimer, 1000);
+    updateTimer();
+
+    /* CAROUSEL */
+    const carousel = document.getElementById('carousel');
+    const slides = document.querySelectorAll('.carousel-slide');
+    const dotsContainer = document.getElementById('carouselDots');
+    let currentIndex = 0;
+
+    // dots
+    slides.forEach((_, i) => {
+      const dot = document.createElement("span");
+      dot.className = "carousel-dot";
+      if (i === 0) dot.classList.add("active");
+      dot.onclick = () => { currentIndex = i; updateCarousel(); };
+      dotsContainer.appendChild(dot);
+    });
+
+    function updateCarousel() {
+      const slideWidth = slides[0].offsetWidth + 10;
+      carousel.scrollTo({ left: currentIndex * slideWidth, behavior: 'smooth' });
+      dotsContainer.querySelectorAll('.carousel-dot').forEach((dot, i) =>
+        dot.classList.toggle('active', i === currentIndex)
+      );
+    }
+
+    function moveSlide(dir) {
+      currentIndex += dir;
+      if (currentIndex < 0) currentIndex = 0;
+      if (currentIndex >= slides.length) currentIndex = slides.length - 1;
+      updateCarousel();
+    }
+
+    // Autoscroll
+    setInterval(() => {
+      currentIndex++;
+      if (currentIndex >= slides.length) currentIndex = 0;
+      updateCarousel();
+    }, 4000);
+
+    /* CARD ANIMATION */
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) e.target.classList.add("visible"); });
+    }, { threshold: 0.2 });
+    document.querySelectorAll(".team-card").forEach(c => observer.observe(c));
+  </script>
+
+</body>
+</html>
